@@ -16,6 +16,8 @@ APP_ROOT = Path(__file__).resolve().parent
 MODEL_DIR = APP_ROOT / "model"
 DEFAULT_BASE_MODEL = "distilbert-base-uncased"
 MAX_LENGTH = 512
+# Minimum phishing probability needed to flag an email (set env PHISHING_THRESHOLD to change).
+PHISHING_THRESHOLD = float(os.environ.get("PHISHING_THRESHOLD", 0.95))
 
 app = Flask(__name__)
 CORS(app)
@@ -137,7 +139,14 @@ def classify_email(subject: str, body: str) -> dict:
         labels.get(index, str(index)): round(float(score), 6)
         for index, score in enumerate(probabilities)
     }
-    label_index = int(torch.tensor(probabilities).argmax().item())
+    phishing_index = next((i for i, name in labels.items() if name == "phishing"), 1)
+    legitimate_index = next((i for i, name in labels.items() if name == "legitimate"), 0)
+
+    # Only call an email phishing when the model is at least PHISHING_THRESHOLD sure.
+    if probabilities[phishing_index] >= PHISHING_THRESHOLD:
+        label_index = phishing_index
+    else:
+        label_index = legitimate_index
     label = labels.get(label_index, "phishing" if label_index == 1 else "legitimate")
 
     return {

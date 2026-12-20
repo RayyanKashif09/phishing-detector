@@ -195,7 +195,7 @@ export default function Scanner({ onNav, onLogout, initialSubject, initialBody, 
     }
   }
 
-  const isPhishing = result?.label === "PHISHING" || result?.label === "Phishing";
+  const isPhishing = String(result?.label || "").toLowerCase() === "phishing";
   const confidence = result ? (result.confidence * 100).toFixed(1) : null;
   const signals = result ? detectSignals(subject, body, isPhishing) : [];
 
